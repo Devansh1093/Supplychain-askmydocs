@@ -35,17 +35,17 @@ sources:
     sha256: "6da42db185d06e1ba25a39df079363dfd895e7655cad8c27416e5494d7edae9c"
     verified: cover
 
-  - doc_id: crs_scm_handbook
-    file: "scmhandbook.pdf"
-    title: TBD
-    publisher: "Catholic Relief Services"
-    year: TBD
-    pdf_created: "2025-04"
-    origin: TBD
-    license_note: TBD
-    doc_type: handbook
-    sha256: "6a68e13ff6bdc86167d57ec59e968c85cfd8ebe0acfa515c478f0e901d5ac4fb"
-    verified: partial
+  # - doc_id: crs_scm_handbook
+  #   file: "scmhandbook.pdf"
+  #   title: TBD
+  #   publisher: "Catholic Relief Services"
+  #   year: TBD
+  #   pdf_created: "2025-04"
+  #   origin: TBD
+  #   license_note: TBD
+  #   doc_type: handbook
+  #   sha256: "6a68e13ff6bdc86167d57ec59e968c85cfd8ebe0acfa515c478f0e901d5ac4fb"
+  #   verified: partial
 
   - doc_id: brc_logistics_manual
     file: "Whole-manual.pdf"

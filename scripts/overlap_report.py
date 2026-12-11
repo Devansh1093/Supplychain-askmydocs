@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "backend"))
 
 from src.config import load_config, resolve_path
 from src.vectordb.vector_store import open_store
@@ -45,7 +45,7 @@ def build_report() -> dict[str, Any]:
     config = load_config()
     manifest_path = resolve_path(config, "index_manifest")
     if not manifest_path.exists():
-        raise RuntimeError("No ingested index found. Run `python main.py ingest` first.")
+        raise RuntimeError("No ingested index found. Run `python backend/main.py ingest` first.")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     store = open_store(resolve_path(config, "chroma_dir"), manifest["active_collection"], config["models"]["embedding"])
     collection = store._collection

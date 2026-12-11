@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from langchain_core.documents import Document
 from sentence_transformers import CrossEncoder
-from torch.nn import Identity
 
 
 def create_cross_encoder(model_name: str) -> CrossEncoder:
     # Keep the model's logits as the score so calibration and serving use the same scale.
-    return CrossEncoder(model_name, device="cpu", activation_fn=Identity())
+    return CrossEncoder(model_name, device="cpu")
 
 
 class CrossEncoderReranker:

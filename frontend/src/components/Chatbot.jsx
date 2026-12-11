@@ -46,7 +46,17 @@ export default function Chatbot() {
 
     try {
       for await (const { event, data } of sendChatMessage({ query, mode, signal: controller.signal })) {
-        if (event === "sources") {
+        if (event === "answer") {
+          const answer = data?.answer ?? "";
+          const citations = data?.citations ?? [];
+          const refused = Boolean(data?.refused);
+          setMessages((d) => {
+            const m = d[d.length - 1];
+            m.content = answer;
+            m.sources = citations;
+            m.declined = refused;
+          });
+        } else if (event === "sources") {
           const list = Array.isArray(data) ? data : (data?.sources ?? []);
           setMessages((d) => { d[d.length - 1].sources = list; });
         } else if (event === "refusal" || event === "declined") {

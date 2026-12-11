@@ -26,7 +26,7 @@ class RetrievalService:
         self.config = config
         manifest_path = resolve_path(config, "index_manifest")
         if not manifest_path.exists():
-            raise RuntimeError("No index manifest found. Run `python main.py ingest` first.")
+            raise RuntimeError("No index manifest found. Run `python backend/main.py ingest` first.")
         self.manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self._check_freshness(verify_freshness)
         self.store = open_store(
@@ -34,7 +34,7 @@ class RetrievalService:
         )
         bm25_path = resolve_path(config, "bm25_index")
         if not bm25_path.exists():
-            raise RuntimeError("BM25 index is missing. Run `python main.py ingest` first.")
+            raise RuntimeError("BM25 index is missing. Run `python backend/main.py ingest` first.")
         self.bm25 = BM25Retriever.load(bm25_path)
         self.reranker = CrossEncoderReranker(config["models"]["reranker"], int(config["retrieval"]["reranker_batch_size"]))
 

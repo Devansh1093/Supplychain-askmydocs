@@ -1,0 +1,10 @@
+.git/
+.venv/
+.cache/
+.uv-cache/
+.uv-python/
+frontend/node_modules/
+storage/
+data/
+*.py[cod]
+__pycache__/

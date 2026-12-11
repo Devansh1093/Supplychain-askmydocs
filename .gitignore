@@ -5,12 +5,13 @@ __pycache__/
 .cache/
 .uv-cache/
 .uv-python/
-chroma_db/
+storage/chroma/
 data/manifest.json
 data/bm25_index.json
 data/reports/*
 !data/reports/
 !data/reports/overlap_labels.json
-logs/
+storage/logs/
+storage/cache/
 frontend/node_modules/
 frontend/dist/

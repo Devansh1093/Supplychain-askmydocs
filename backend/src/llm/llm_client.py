@@ -10,7 +10,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 from src.config import resolve_path
 from src.utils.hashing import stable_hash
@@ -18,6 +18,7 @@ from src.utils.hashing import stable_hash
 logger = logging.getLogger(__name__)
 
 RESPONSE_SCHEMA = {
+    "title": "SupplyDocsResponse",
     "type": "object",
     "additionalProperties": False,
     "required": ["claims", "unsupported"],
@@ -39,15 +40,15 @@ RESPONSE_SCHEMA = {
 }
 
 
-class OpenAIClient:
+class GeminiClient:
     def __init__(self, config: dict[str, Any]) -> None:
         load_dotenv(Path(config["_root"]) / ".env")
-        if not os.getenv("OPENAI_API_KEY"):
-            raise RuntimeError("OPENAI_API_KEY is missing. Add it to .env before starting the application.")
+        if not os.getenv("GOOGLE_API_KEY"):
+            raise RuntimeError("GOOGLE_API_KEY is missing. Add it to .env before starting the application.")
         self.config = config
         llm_config = config["llm"]
-        if llm_config.get("provider") != "openai":
-            raise ValueError("llm.provider must be 'openai'")
+        if llm_config.get("provider") != "gemini":
+            raise ValueError("llm.provider must be 'gemini'")
         self.model_name = str(llm_config["model"])
         self.temperature = float(llm_config["temperature"])
         self.max_retries = int(llm_config["max_retries"])
@@ -57,17 +58,20 @@ class OpenAIClient:
         self.jitter_high = float(llm_config["backoff_jitter_high"])
         self.cache_dir = resolve_path(config, "cache_dir")
         self.enabled = bool(config["cache"]["enabled"])
-        self.model = ChatOpenAI(
+        self.model = ChatGoogleGenerativeAI(
             model=self.model_name,
             temperature=self.temperature,
             max_retries=0,
         )
+        # Gemini's JSON mode is more reliable here than tool/function calling,
+        # especially for nested arrays of claims and chunk IDs.
         self.structured_model = self.model.with_structured_output(
-            RESPONSE_SCHEMA, method="json_schema", strict=True
+            RESPONSE_SCHEMA,
+            method="json_mode",
         )
 
     def _cache_key(self, messages: list[tuple[str, str]]) -> str:
-        return stable_hash({"provider": "openai", "model": self.model_name, "temperature": self.temperature, "messages": messages})
+        return stable_hash({"provider": "gemini", "model": self.model_name, "temperature": self.temperature, "messages": messages})
 
     def generate_json(self, messages: list[tuple[str, str]]) -> dict[str, Any]:
         key = self._cache_key(messages)
@@ -80,9 +84,9 @@ class OpenAIClient:
             try:
                 data = self.structured_model.invoke(lc_messages)
                 if not isinstance(data, dict):
-                    raise ValueError("OpenAI structured output was not a JSON object")
+                    raise ValueError("Gemini structured output was not a JSON object")
                 if not isinstance(data.get("claims"), list) or not isinstance(data.get("unsupported"), list):
-                    raise ValueError("OpenAI response is missing claims or unsupported arrays")
+                    raise ValueError("Gemini response is missing claims or unsupported arrays")
                 if self.enabled:
                     cache_path.parent.mkdir(parents=True, exist_ok=True)
                     temporary = cache_path.with_suffix(".tmp")
@@ -95,5 +99,5 @@ class OpenAIClient:
                     break
                 delay = min(self.backoff_max, self.backoff_base * (2 ** attempt))
                 time.sleep(delay * random.uniform(self.jitter_low, self.jitter_high))
-                logger.warning("OpenAI attempt %s failed; retrying: %s", attempt + 1, exc)
-        raise RuntimeError(f"OpenAI request failed after {self.max_retries} attempts: {last_error}")
+                logger.warning("Gemini attempt %s failed; retrying: %s", attempt + 1, exc)
+        raise RuntimeError(f"Gemini request failed after {self.max_retries} attempts: {last_error}")

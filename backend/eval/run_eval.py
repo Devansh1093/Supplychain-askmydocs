@@ -14,8 +14,8 @@ from typing import Any
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "backend"))
 
 from src.config import load_config, resolve_path, require_calibrated_threshold, retrieval_settings_hash
 from src.embeddings.embedder import create_embeddings
@@ -153,7 +153,7 @@ def calibrate(config: dict[str, Any]) -> dict[str, Any]:
             "score_type": "raw_cross_encoder_logit",
         }
     calibration = mode_calibrations["hybrid_rerank"]
-    config_path = ROOT / "config.yaml"
+    config_path = ROOT / "backend" / "config.yaml"
     disk_config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     disk_config["thresholds"]["refuse_threshold"] = mode_thresholds["hybrid_rerank"]
     disk_config["thresholds"]["calibration"] = calibration
@@ -188,7 +188,7 @@ def _ragas_scores(rows: list[dict[str, Any]], config: dict[str, Any]) -> list[di
         return []
     from datasets import Dataset
     from langchain_core.globals import set_llm_cache
-    from langchain_openai import ChatOpenAI
+    from langchain_google_genai import ChatGoogleGenerativeAI
     from ragas import evaluate
     from ragas.metrics import answer_relevancy, context_precision, context_recall, faithfulness
     from ragas.run_config import RunConfig
@@ -196,9 +196,9 @@ def _ragas_scores(rows: list[dict[str, Any]], config: dict[str, Any]) -> list[di
 
     set_llm_cache(DiskCache(resolve_path(config, "cache_dir") / "judge"))
     llm_config = config["llm"]
-    if llm_config.get("provider") != "openai":
-        raise ValueError("llm.provider must be 'openai' for Ragas evaluation")
-    judge = ChatOpenAI(
+    if llm_config.get("provider") != "gemini":
+        raise ValueError("llm.provider must be 'gemini' for Ragas evaluation")
+    judge = ChatGoogleGenerativeAI(
         model=config["eval"]["judge_model"],
         temperature=0,
         max_retries=0,
@@ -266,7 +266,7 @@ def run_evaluation(config: dict[str, Any], mode: str) -> Path:
     config_for_hash = {key: value for key, value in config.items() if not key.startswith("_")}
     run_date = datetime.now(timezone.utc).strftime("%Y%m%d")
     sha = _git_sha()
-    output_path = ROOT / "eval" / "results" / f"{run_date}_{sha}_{mode}.json"
+    output_path = ROOT / "backend" / "eval" / "results" / f"{run_date}_{sha}_{mode}.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(), "git_sha": sha,
@@ -288,7 +288,7 @@ def _mean(values: list[Any]) -> float | None:
 
 
 def _write_summary_table(mode: str, summary: dict[str, Any], source: Path) -> None:
-    table_path = ROOT / "eval" / "results" / "summary.md"
+    table_path = ROOT / "backend" / "eval" / "results" / "summary.md"
     table_path.parent.mkdir(parents=True, exist_ok=True)
     prior: dict[str, dict[str, Any]] = {}
     if table_path.exists():

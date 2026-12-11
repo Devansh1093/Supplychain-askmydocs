@@ -9,11 +9,11 @@ import yaml
 from src.utils.hashing import stable_hash
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_config(path: Path | None = None) -> dict[str, Any]:
-    config_path = path or ROOT / "config.yaml"
+    config_path = path or ROOT / "backend" / "config.yaml"
     with config_path.open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
     if not isinstance(config, dict):
